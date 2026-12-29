@@ -1,0 +1,185 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#08080c">
+<title>AI STUDIO PRO</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#08080c;color:white;
+ font-family:Arial,sans-serif;
+}
+header{
+ padding:20px;text-align:center;
+ border-bottom:1px solid #332027;
+ background:#101015;
+}
+.logo{font-size:27px;font-weight:900;letter-spacing:3px}
+.logo span{color:#ff2638}
+header p{color:#999;font-size:12px}
+main{max-width:850px;margin:35px auto;padding:15px}
+.hero{text-align:center;margin-bottom:30px}
+.hero h1{font-size:35px}
+.hero h1 span{color:#ff2638}
+.hero p{color:#aaa}
+.panel{
+ background:#14141c;padding:22px;
+ border:1px solid #38212a;border-radius:18px;
+ box-shadow:0 10px 35px #0008;
+}
+.tabs{display:flex;gap:10px;margin-bottom:20px}
+button{
+ cursor:pointer;border:0;border-radius:10px;
+ padding:13px;color:white;font-weight:bold;
+}
+.tab{flex:1;background:#27232b}
+.tab.active{background:#b91329}
+label{display:block;margin:15px 0 8px;font-weight:bold}
+textarea,select{
+ width:100%;padding:14px;border-radius:10px;
+ background:#09090e;border:1px solid #40323b;
+ color:white;font-size:15px;
+}
+textarea{height:125px;resize:vertical}
+.generate{
+ width:100%;margin-top:20px;
+ background:linear-gradient(100deg,#ff2638,#9b071c);
+ font-size:16px;
+}
+button:disabled{opacity:.5}
+.status{margin-top:15px;color:#ff9ba4;font-size:14px}
+.result{margin-top:20px}
+.result img,.result video{
+ width:100%;border-radius:12px;
+}
+.download{display:block;color:#ff6573;margin-top:12px}
+.hidden{display:none}
+footer{text-align:center;color:#777;padding:25px;font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">AI <span>STUDIO</span> PRO</div>
+ <p>YOUR ARTIFICIAL INTELLIGENCE CREATIVE SPACE</p>
+</header>
+
+<main>
+ <section class="hero">
+  <h1>CREATE WITH <span>AI</span></h1>
+  <p>Transforme tes idées en images et vidéos.</p>
+ </section>
+
+ <section class="panel">
+  <div class="tabs">
+   <button class="tab active" id="imageTab">IMAGE IA</button>
+   <button class="tab" id="videoTab">VIDEO IA</button>
+  </div>
+
+  <label for="prompt">Décris ta création</label>
+  <textarea id="prompt" placeholder="Exemple : Une ville futuriste rouge et noire, avec des lumières lumineuses et un style cinématographique..."></textarea>
+
+  <div id="imageOptions">
+   <label for="size">Format de l'image</label>
+   <select id="size">
+    <option value="square">Carré</option>
+    <option value="portrait">Portrait</option>
+    <option value="landscape">Paysage</option>
+   </select>
+  </div>
+
+  <button class="generate" id="generate">✦ GÉNÉRER</button>
+  <div class="status" id="status"></div>
+  <div class="result hidden" id="result"></div>
+ </section>
+</main>
+
+<footer>
+ AI STUDIO PRO · POWERED BY AI
+</footer>
+
+<script>
+const imageTab=document.getElementById("imageTab");
+const videoTab=document.getElementById("videoTab");
+const imageOptions=document.getElementById("imageOptions");
+const generate=document.getElementById("generate");
+const prompt=document.getElementById("prompt");
+const status=document.getElementById("status");
+const result=document.getElementById("result");
+
+let mode="image";
+
+function setMode(value){
+ mode=value;
+ imageTab.classList.toggle("active",mode==="image");
+ videoTab.classList.toggle("active",mode==="video");
+ imageOptions.classList.toggle("hidden",mode==="video");
+ result.classList.add("hidden");
+ status.textContent="";
+}
+imageTab.onclick=()=>setMode("image");
+videoTab.onclick=()=>setMode("video");
+
+generate.onclick=async()=>{
+ const text=prompt.value.trim();
+ if(text.length<4){
+  status.textContent="Écris une description plus précise.";
+  return;
+ }
+ generate.disabled=true;
+ generate.textContent="GÉNÉRATION EN COURS...";
+ status.textContent="Connexion au service IA...";
+ result.classList.add("hidden");
+
+ try{
+  const endpoint=mode==="image"?"/api/generate-image":"/api/generate-video";
+  const response=await fetch(endpoint,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    prompt:text,
+    size:document.getElementById("size").value
+   })
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Service IA indisponible.");
+
+  result.innerHTML="";
+  if(mode==="image" && data.image){
+   const img=document.createElement("img");
+   img.src=data.image;
+   img.alt="Image générée par IA";
+   const link=document.createElement("a");
+   link.href=data.image;
+   link.download="ai-studio-image.png";
+   link.textContent="Télécharger l'image";
+   link.className="download";
+   result.append(img,link);
+  }else if(mode==="video" && data.video){
+   const video=document.createElement("video");
+   video.src=data.video;
+   video.controls=true;
+   const link=document.createElement("a");
+   link.href=data.video;
+   link.download="ai-studio-video.mp4";
+   link.textContent="Télécharger la vidéo";
+   link.className="download";
+   result.append(video,link);
+  }else{
+   throw new Error("Aucun résultat valide reçu du service IA.");
+  }
+  result.classList.remove("hidden");
+  status.textContent="Création terminée !";
+ }catch(error){
+  status.textContent="Erreur : "+error.message;
+ }finally{
+  generate.disabled=false;
+  generate.textContent="✦ GÉNÉRER";
+ }
+};
+</script>
+</body>
+</html>
